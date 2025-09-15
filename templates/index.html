@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ollama Parameter Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #3b82f6;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header .subtitle {
+            color: #64748b;
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .main-panel {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        .status-header {
+            background: #3b82f6;
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+        }
+
+        .status-indicator.error {
+            background: #ef4444;
+        }
+
+        .model-count {
+            font-size: 0.9rem;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            padding: 2rem;
+        }
+
+        .left-panel, .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .form-section {
+            background: #f8fafc;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .form-section h3 {
+            color: #1e293b;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-section label {
+            display: block;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .model-selector, .input-field {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            background: white;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .model-selector:focus, .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .parameter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .parameter-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .parameter-info {
+            flex: 1;
+        }
+
+        .parameter-info small {
+            color: #64748b;
+            font-size: 0.8rem;
+        }
+
+        .parameter-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .slider {
+            width: 120px;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .value-display {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            min-width: 50px;
+            text-align: center;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: 0.3s;
+            border-radius: 26px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #3b82f6;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        .quick-prompts {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .prompt-chip {
+            background: #f1f5f9;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            color: #475569;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .prompt-chip:hover {
+            background: #3b82f6;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .input-container {
+            position: relative;
+        }
+
+        .message-input {
+            width: 100%;
+            min-height: 120px;
+            padding: 1rem;
+            padding-right: 60px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .send-button {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .send-button:hover:not(:disabled) {
+            background: #2563eb;
+            transform: scale(1.05);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .response-area {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.5rem;
+            min-height: 200px;
+        }
+
+        .response-label {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .model-badge {
+            background: #dbeafe;
+            color: #3b82f6;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .response-text {
+            color: #374151;
+            white-space: pre-wrap;
+            line-height: 1.7;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .streaming-indicator {
+            color: #22c55e;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(59, 130, 246, 0.3);
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-area {
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+
+        .error-area .response-label {
+            color: #dc2626;
+        }
+
+        .error-area .response-text {
+            color: #991b1b;
+        }
+
+        .preset-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .preset-btn {
+            background: #e5e7eb;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover {
+            background: #3b82f6;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+                padding: 1.5rem;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .status-header {
+                flex-direction: column;
+                gap: 0.5rem;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Ollama Parameter Explorer</h1>
+            <p class="subtitle">Experiment with different parameters to see how they affect model responses</p>
+        </div>
+
+        <div class="main-panel">
+            <div class="status-header">
+                <div class="connection-status">
+                    <div class="status-indicator" id="connectionStatus"></div>
+                    <span id="statusText">Connecting...</span>
+                </div>
+                <div class="model-count" id="modelCount">Loading models...</div>
+            </div>
+
+            <div class="content">
+                <!-- Left Panel - Parameters -->
+                <div class="left-panel">
+                    <!-- Model Selection -->
+                    <div class="form-section">
+                        <h3> Model Selection</h3>
+                        <label for="modelSelect">Choose Model:</label>
+                        <select id="modelSelect" class="model-selector">
+                            <option value="">Loading...</option>
+                        </select>
+                    </div>
+
+                    <!-- Core Parameters -->
+                    <div class="form-section">
+                        <h3> Core Parameters</h3>
+                        <div class="preset-buttons">
+                            <button class="preset-btn" onclick="setPreset('creative')">Creative</button>
+                            <button class="preset-btn" onclick="setPreset('balanced')">Balanced</button>
+                            <button class="preset-btn" onclick="setPreset('precise')">Precise</button>
+                        </div>
+                        <div class="parameter-group">
+                            <div class="parameter-row">
+                                <div class="parameter-info">
+                                    <label>Temperature</label>
+                                    <small>Controls randomness (0.0 = deterministic, 1.0+ = creative)</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="range" id="temperature" class="slider" min="0" max="2" step="0.1" value="0.8">
+                                    <div class="value-display" id="temperatureValue">0.8</div>
+                                </div>
+                            </div>
+                            
+                            <div class="parameter-row">
+                                <div class="parameter-info">
+                                    <label>Top P (Nucleus Sampling)</label>
+                                    <small>Limits token choices by cumulative probability</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="range" id="top_p" class="slider" min="0" max="1" step="0.05" value="0.9">
+                                    <div class="value-display" id="top_pValue">0.9</div>
+                                </div>
+                            </div>
+                            
+                            <div class="parameter-row">
+                                <div class="parameter-info">
+                                    <label>Top K</label>
+                                    <small>Limits to top K most likely tokens</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="range" id="top_k" class="slider" min="1" max="100" step="1" value="40">
+                                    <div class="value-display" id="top_kValue">40</div>
+                                </div>
+                            </div>
+                            
+                            <div class="parameter-row">
+                                <div class="parameter-info">
+                                    <label>Repeat Penalty</label>
+                                    <small>Penalizes repetitive text (1.0 = no penalty)</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="range" id="repeat_penalty" class="slider" min="0.5" max="2" step="0.05" value="1.1">
+                                    <div class="value-display" id="repeat_penaltyValue">1.1</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Parameters -->
+                    <div class="form-section">
+                        <h3> Advanced Parameters</h3>
+                        <div class="parameter-group">
+                            <div class="parameter-row">
+                                <div class="parameter-info">
+                                    <label>Context Length</label>
+                                    <small>Number of tokens to keep in context</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="range" id="num_ctx" class="slider" min="512" max="8192" step="256" value="2048">
+                                    <div class="value-display" id="num_ctxValue">2048</div>
+                                </div>
+                            </div>
+                            
+                            <div class="parameter-row">
+                                <div class="parameter-info">
+                                    <label>Max Response Length</label>
+                                    <small>Maximum tokens to generate</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="range" id="num_predict" class="slider" min="50" max="1000" step="50" value="256">
+                                    <div class="value-display" id="num_predictValue">256</div>
+                                </div>
+                            </div>
+                            
+                            <div class="parameter-row">
+                                <div class="parameter-info">
+                                    <label>Seed (Optional)</label>
+                                    <small>For reproducible results</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="number" id="seed" class="input-field" style="width: 100px;" placeholder="Random">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mirostat -->
+                    <div class="form-section">
+                        <h3> Mirostat (Advanced Sampling)</h3>
+                        <div class="parameter-group">
+                            <div class="parameter-row">
+                                <div class="parameter-info">
+                                    <label>Enable Mirostat</label>
+                                    <small>Alternative to temperature/top_p sampling</small>
+                                </div>
+                                <div class="toggle-container">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="mirostat_enabled">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="parameter-row" id="mirostat_controls" style="display: none;">
+                                <div class="parameter-info">
+                                    <label>Mirostat Tau</label>
+                                    <small>Target entropy (5.0 is good default)</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="range" id="mirostat_tau" class="slider" min="1" max="10" step="0.5" value="5.0">
+                                    <div class="value-display" id="mirostat_tauValue">5.0</div>
+                                </div>
+                            </div>
+                            
+                            <div class="parameter-row" id="mirostat_eta_control" style="display: none;">
+                                <div class="parameter-info">
+                                    <label>Mirostat Eta</label>
+                                    <small>Learning rate (0.1 is good default)</small>
+                                </div>
+                                <div class="parameter-control">
+                                    <input type="range" id="mirostat_eta" class="slider" min="0.01" max="1" step="0.01" value="0.1">
+                                    <div class="value-display" id="mirostat_etaValue">0.1</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Streaming Toggle -->
+                    <div class="form-section">
+                        <h3> Response Mode</h3>
+                        <div class="toggle-container">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="streamToggle" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Stream Response</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel - Chat Interface -->
+                <div class="right-panel">
+                    <!-- Quick Prompts -->
+                    <div class="form-section">
+                        <h3> Quick Test Prompts</h3>
+                        <div class="quick-prompts">
+                            <button class="prompt-chip" onclick="setPrompt('Tell me a creative story about a robot learning to paint')">Creative Story</button>
+                            <button class="prompt-chip" onclick="setPrompt('Explain quantum physics in simple terms')">Technical Explanation</button>
+                            <button class="prompt-chip" onclick="setPrompt('Write a poem about the ocean')">Poetry</button>
+                            <button class="prompt-chip" onclick="setPrompt('List the steps to make a sandwich')">Step-by-step</button>
+                            <button class="prompt-chip" onclick="setPrompt('What is 2+2? Show your reasoning.')">Math Problem</button>
+                        </div>
+                    </div>
+
+                    <!-- Input -->
+                    <div class="form-section">
+                        <h3> Your Message</h3>
+                        <div class="input-container">
+                            <textarea id="messageInput" class="message-input" placeholder="Enter your message here..."></textarea>
+                            <button id="sendButton" class="send-button" onclick="sendMessage()">
+                                ➤
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Response -->
+                    <div class="form-section">
+                        <div id="responseArea" class="response-area">
+                            <div class="response-label">
+                                <span>Response</span>
+                                <span class="model-badge" id="currentModel">No model selected</span>
+                                <span id="streamingIndicator" class="streaming-indicator" style="display: none;">●</span>
+                            </div>
+                            <div id="responseText" class="response-text">
+                                Select a model and enter a message to get started!
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let isStreaming = false;
+        let currentModel = '';
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            checkConnection();
+            loadModels();
+            setupEventListeners();
+            updateAllDisplays();
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Parameter sliders
+            const sliders = ['temperature', 'top_p', 'top_k', 'repeat_penalty', 'num_ctx', 'num_predict', 'mirostat_tau', 'mirostat_eta'];
+            sliders.forEach(slider => {
+                document.getElementById(slider).addEventListener('input', updateDisplay);
+            });
+
+            // Mirostat toggle
+            document.getElementById('mirostat_enabled').addEventListener('change', function() {
+                const controls = document.getElementById('mirostat_controls');
+                const etaControl = document.getElementById('mirostat_eta_control');
+                if (this.checked) {
+                    controls.style.display = 'flex';
+                    etaControl.style.display = 'flex';
+                } else {
+                    controls.style.display = 'none';
+                    etaControl.style.display = 'none';
+                }
+            });
+
+            // Enter key to send
+            document.getElementById('messageInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && e.ctrlKey) {
+                    sendMessage();
+                }
+            });
+
+            // Model selection
+            document.getElementById('modelSelect').addEventListener('change', function() {
+                currentModel = this.value;
+                document.getElementById('currentModel').textContent = currentModel || 'No model selected';
+            });
+        }
+
+        // Update parameter displays
+        function updateDisplay(event) {
+            const id = event.target.id;
+            const value = event.target.value;
+            document.getElementById(id + 'Value').textContent = value;
+        }
+
+        function updateAllDisplays() {
+            const sliders = ['temperature', 'top_p', 'top_k', 'repeat_penalty', 'num_ctx', 'num_predict', 'mirostat_tau', 'mirostat_eta'];
+            sliders.forEach(slider => {
+                const element = document.getElementById(slider);
+                document.getElementById(slider + 'Value').textContent = element.value;
+            });
+        }
+
+        // Check Ollama connection
+        async function checkConnection() {
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                
+                const indicator = document.getElementById('connectionStatus');
+                const statusText = document.getElementById('statusText');
+                
+                if (data.ollama_running) {
+                    indicator.classList.remove('error');
+                    statusText.textContent = 'Connected to Ollama';
+                } else {
+                    indicator.classList.add('error');
+                    statusText.textContent = 'Ollama not running';
+                }
+            } catch (error) {
+                document.getElementById('connectionStatus').classList.add('error');
+                document.getElementById('statusText').textContent = 'Connection failed';
+            }
+        }
+
+        // Load available models
+        async function loadModels() {
+            try {
+                const response = await fetch('/api/models');
+                const data = await response.json();
+                
+                const select = document.getElementById('modelSelect');
+                select.innerHTML = '';
+                
+                if (data.success && data.models.length > 0) {
+                    data.models.forEach(model => {
+                        const option = document.createElement('option');
+                        option.value = model;
+                        option.textContent = model;
+                        select.appendChild(option);
+                    });
+                    
+                    // Select first model by default
+                    currentModel = data.models[0];
+                    select.value = currentModel;
+                    document.getElementById('currentModel').textContent = currentModel;
+                    document.getElementById('modelCount').textContent = `${data.count} models available`;
+                } else {
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = data.error || 'No models available';
+                    select.appendChild(option);
+                    document.getElementById('modelCount').textContent = 'No models found';
+                }
+            } catch (error) {
+                console.error('Failed to load models:', error);
+                document.getElementById('modelCount').textContent = 'Error loading models';
+            }
+        }
+
+        // Set quick prompts
+        function setPrompt(prompt) {
+            document.getElementById('messageInput').value = prompt;
+        }
+
+        // Set parameter presets
+        function setPreset(preset) {
+            const presets = {
+                creative: {
+                    temperature: 1.2,
+                    top_p: 0.9,
+                    top_k: 50,
+                    repeat_penalty: 1.05
+                },
+                balanced: {
+                    temperature: 0.8,
+                    top_p: 0.9,
+                    top_k: 40,
+                    repeat_penalty: 1.1
+                },
+                precise: {
+                    temperature: 0.3,
+                    top_p: 0.7,
+                    top_k: 20,
+                    repeat_penalty: 1.2
+                }
+            };
+
+            const params = presets[preset];
+            for (const [key, value] of Object.entries(params)) {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.value = value;
+                    document.getElementById(key + 'Value').textContent = value;
+                }
+            }
+        }
+
+        // Get current parameters
+        function getCurrentParameters() {
+            const params = {
+                model: currentModel,
+                prompt: document.getElementById('messageInput').value.trim(),
+                stream: document.getElementById('streamToggle').checked,
+                temperature: parseFloat(document.getElementById('temperature').value),
+                top_p: parseFloat(document.getElementById('top_p').value),
+                top_k: parseInt(document.getElementById('top_k').value),
+                repeat_penalty: parseFloat(document.getElementById('repeat_penalty').value),
+                num_ctx: parseInt(document.getElementById('num_ctx').value),
+                num_predict: parseInt(document.getElementById('num_predict').value)
+            };
+
+            // Add seed if specified
+            const seed = document.getElementById('seed').value.trim();
+            if (seed) {
+                params.seed = parseInt(seed);
+            }
+
+            // Add Mirostat if enabled
+            if (document.getElementById('mirostat_enabled').checked) {
+                params.mirostat = 1;
+                params.mirostat_tau = parseFloat(document.getElementById('mirostat_tau').value);
+                params.mirostat_eta = parseFloat(document.getElementById('mirostat_eta').value);
+            }
+
+            return params;
+        }
+
+        // Send message
+        async function sendMessage() {
+            const params = getCurrentParameters();
+            
+            if (!params.model) {
+                showError('Please select a model first');
+                return;
+            }
+            
+            if (!params.prompt) {
+                showError('Please enter a message');
+                return;
+            }
+
+            if (isStreaming) {
+                return;
+            }
+
+            isStreaming = true;
+            const sendButton = document.getElementById('sendButton');
+            const originalContent = sendButton.innerHTML;
+            sendButton.innerHTML = '<div class="spinner"></div>';
+            sendButton.disabled = true;
+
+            const responseArea = document.getElementById('responseArea');
+            const responseText = document.getElementById('responseText');
+            const streamingIndicator = document.getElementById('streamingIndicator');
+            
+            // Reset response area
+            responseArea.classList.remove('error-area');
+            responseText.textContent = '';
+            
+            if (params.stream) {
+                streamingIndicator.style.display = 'inline';
+                await handleStreamingResponse(params);
+            } else {
+                await handleNormalResponse(params);
+            }
+
+            // Reset button
+            isStreaming = false;
+            sendButton.innerHTML = originalContent;
+            sendButton.disabled = false;
+            streamingIndicator.style.display = 'none';
+        }
+
+        // Handle streaming response
+        async function handleStreamingResponse(params) {
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(params)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                const responseText = document.getElementById('responseText');
+                let fullResponse = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                
+                                if (data.error) {
+                                    showError(data.error);
+                                    return;
+                                }
+                                
+                                if (data.token) {
+                                    fullResponse += data.token;
+                                    responseText.textContent = fullResponse;
+                                    responseText.scrollTop = responseText.scrollHeight;
+                                }
+                                
+                                if (data.done) {
+                                    return;
+                                }
+                            } catch (e) {
+                                // Ignore parsing errors for incomplete chunks
+                            }
+                        }
+                    }
+                }
+            } catch (error) {
+                showError('Streaming failed: ' + error.message);
+            }
+        }
+
+        // Handle normal response
+        async function handleNormalResponse(params) {
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(params)
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('responseText').textContent = data.response;
+                } else {
+                    showError(data.error || 'Unknown error occurred');
+                }
+            } catch (error) {
+                showError('Request failed: ' + error.message);
+            }
+        }
+
+        // Show error message
+        function showError(message) {
+            const responseArea = document.getElementById('responseArea');
+            const responseText = document.getElementById('responseText');
+            
+            responseArea.classList.add('error-area');
+            responseText.textContent = message;
+        }
+
+        // Refresh models
+        function refreshModels() {
+            loadModels();
+            checkConnection();
+        }
+
+        // Add refresh button functionality
+        setInterval(() => {
+            if (!isStreaming) {
+                checkConnection();
+            }
+        }, 10000); // Check connection every 10 seconds
+    </script>
+</body>
+</html>
